@@ -28,7 +28,7 @@ A Next.js application for school teams to organize school branding and photograp
 
    The Supabase URL and public anon/publishable key are safe to expose to the browser only when RLS is enabled. The service-role key is used only by server upload routes to create single-object signed upload tokens and verify uploaded bytes; it bypasses RLS and must never be exposed to the browser. `OPENAI_API_KEY` is read only by the server-side generation route.
 
-3. Apply `supabase/migrations/20261204210000_initial_schema.sql` to the Supabase project using the SQL Editor or Supabase CLI. It creates the tables, indexes, role helpers, school-creation function, auth profile trigger, RLS policies, and four private Storage buckets.
+3. Apply every SQL file in `supabase/migrations/` to the Supabase project in timestamp order, using the SQL Editor or Supabase CLI. The initial migration creates the tables, indexes, role helpers, school-creation function, auth profile trigger, RLS policies, and four private Storage buckets. Later migrations grant the authenticated role only the table operations required by those RLS policies; applying migrations does not happen automatically when Vercel deploys.
 
 4. In Supabase Authentication:
    - Enable email/password sign-in.
@@ -74,12 +74,13 @@ The editor supports page ordering, add/delete pages, text editing, school image 
 
 ## Database migration
 
-The migration is intended for a new Supabase project. Review it before applying to an existing database. It creates:
+The initial migration is intended for a new Supabase project. Review it before applying to an existing database. Apply subsequent migrations as well, in timestamp order, to update an existing project. It creates:
 
 - `profiles`, `schools`, `school_members`
 - `templates`, `projects`, `newsletter_pages`, `newsletter_elements`
 - `activities`, `media_assets`, `exports`, `project_versions`
 - School membership/RLS helper functions and private buckets: `school-logos`, `school-photos`, `newsletter-templates`, `newsletter-exports`
+- Explicit authenticated-role grants for workspace reads and allowed writes; RLS policies continue to enforce each school's role and membership
 
 The current editor stores its rendered page data in `projects.content` and page snapshots in `newsletter_pages`. `newsletter_elements` provides a separately permissioned, positioned-element schema for future richer composition; the current UI does not yet write individual elements into it.
 
@@ -87,7 +88,7 @@ The current editor stores its rendered page data in `projects.content` and page 
 
 1. Push the project to a Git provider and import it into Vercel.
 2. Add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `OPENAI_API_KEY` to the Vercel project's Production and Preview environments as appropriate. Do not define either secret with a `NEXT_PUBLIC_` prefix.
-3. Apply the database migration to the linked Supabase project and configure Auth redirect URLs and Storage CORS for the Vercel domain.
+3. Apply all SQL migrations in `supabase/migrations/` to the linked Supabase project in timestamp order and configure Auth redirect URLs and Storage CORS for the Vercel domain.
 4. Deploy. Vercel runs `npm run build`; `npm run start` is available for self-hosted Node deployments.
 5. Test sign-up, school creation, private file upload, editor save/version restore, AI generation, and browser print/image export using a non-production school before inviting users.
 

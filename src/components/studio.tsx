@@ -56,6 +56,14 @@ type AuthMode = "signin" | "signup" | "forgot" | "update";
 type ExportRow = { id: string; project_id: string; format: string; created_at: string; project?: { title: string } };
 type StudioClient = NonNullable<ReturnType<typeof createClient>>;
 
+const errorMessage = (error: unknown, fallback: string) => {
+  if (error instanceof Error) return error.message;
+  if (typeof error === "object" && error !== null && "message" in error && typeof error.message === "string") {
+    return error.message;
+  }
+  return fallback;
+};
+
 const mimeAllowed = (kind: "logo" | "photo" | "template", file: File) => {
   const allowed = kind === "template"
     ? ["application/pdf", "image/png", "image/jpeg"]
@@ -331,7 +339,7 @@ export default function Studio() {
       }));
       setExports(exportRows as ExportRow[]);
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Could not load this school workspace.");
+      setError(errorMessage(loadError, "Could not load this school workspace."));
     } finally {
       if (requestId === workspaceRequest.current) setWorkspaceLoading(false);
     }
@@ -448,7 +456,7 @@ export default function Studio() {
       setNotice("School workspace created.");
       await reloadWorkspace(newId);
     } catch (createError) {
-      setError(createError instanceof Error ? createError.message : "Could not create the school.");
+      setError(errorMessage(createError, "Could not create the school."));
     } finally {
       setSchoolBusy(false);
     }
